@@ -2,26 +2,77 @@
 
 This project demonstrates common caching patterns in System Design using Spring Boot and Redis. It simulates a high-latency database to showcase the performance benefits of caching.
 
-## Architecture
+## Architecture & Flow Diagram
+
+### Cache Miss Flow (Step-by-Step)
+
+````carousel
+### Step 1: User Request
+The user asks for Product 1. The Service receives the request.
 
 ```mermaid
-graph TD
-    Client[Client / API] -->|HTTP Requests| Controller[ProductController]
-    Controller --> Service[ProductService]
-    
-    subgraph Caching Logic
-        Service -->|1. Check Cache| Redis[(Redis Cache)]
-        Redis -->|Hit| Service
-        Redis -->|Miss| Service
-    end
-    
-    Service -->|2. If Miss, Fetch from DB| DB[(Simulated Slow DB)]
-    DB -->|Return Data| Service
-    Service -->|3. Populate Cache| Redis
-    
-    style DB fill:#ff9999,stroke:#333,stroke-width:2px
-    style Redis fill:#99ff99,stroke:#333,stroke-width:2px
+graph LR
+    User((User)) -->|GET /products/1| Service[Product Service]
+    Service -.-> Redis[(Redis Cache)]
+    Service -.-> DB[(Database)]
+    style User fill:#f9f,stroke:#333
+    style Service fill:#ff9,stroke:#333
 ```
+
+<!-- slide -->
+
+### Step 2: Cache Check (Miss)
+The Service checks Redis. **Redis returns NULL** (Cache Miss).
+
+```mermaid
+graph LR
+    User((User)) --- Service[Product Service]
+    Service -->|1. GET products::1| Redis[(Redis Cache)]
+    Redis -->|NULL| Service
+    Service -.-> DB[(Database)]
+    style Redis fill:#ff9999,stroke:#333
+```
+
+<!-- slide -->
+
+### Step 3: Database Fetch (Slow)
+Since cache missed, Service fetches from DB. **This takes 3 seconds.**
+
+```mermaid
+graph LR
+    User((User)) --- Service[Product Service]
+    Service --- Redis[(Redis Cache)]
+    Service -->|2. SELECT * FROM products| DB[(Database)]
+    DB -->|Return Product| Service
+    style DB fill:#ff9999,stroke:#333
+```
+
+<!-- slide -->
+
+### Step 4: Populate Cache
+Service saves the data in Redis for next time (TTL 10m).
+
+```mermaid
+graph LR
+    User((User)) --- Service[Product Service]
+    Service -->|3. SET products::1| Redis[(Redis Cache)]
+    Service --- DB[(Database)]
+    style Redis fill:#99ff99,stroke:#333
+```
+
+<!-- slide -->
+
+### Step 5: Return to User
+Finally, the data is returned to the user.
+
+```mermaid
+graph LR
+    Service[Product Service] -->|4. Return JSON| User((User))
+    Service --- Redis[(Redis Cache)]
+    Service --- DB[(Database)]
+    style User fill:#99ff99,stroke:#333
+```
+````
 
 ## Key Concepts Demonstrated
 
